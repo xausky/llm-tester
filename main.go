@@ -8,7 +8,6 @@ import (
 	"os"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -62,33 +61,6 @@ type ChatCompletionResponse struct {
 	} `json:"usage"`
 }
 
-type TestResult struct {
-	Model      string
-	Status     string // "Testing", "Success", "Error", "Timeout"
-	Latency    time.Duration
-	Response   string
-	LastUpdate time.Time
-	Error      string
-	mu         sync.RWMutex
-}
-
-type model struct {
-	baseURL        string
-	apiKey         string
-	prompt         string
-	selectedModels []string
-	results        map[string]*TestResult
-	models         []string
-	modelStates    map[string]bool // true if currently being tested
-	concurrency    int
-	modelChan      chan string
-	done           chan struct{}
-	program        *tea.Program
-	width          int
-	height         int
-	scrollOffset   int
-}
-
 var (
 	titleStyle = lipgloss.NewStyle().
 			Foreground(lipgloss.Color("#ffffff")).
@@ -121,7 +93,6 @@ func newModel(baseURL, apiKey, prompt string, selectedModels []string, concurren
 		prompt:         prompt,
 		selectedModels: selectedModels,
 		results:        make(map[string]*TestResult),
-		models:         []string{},
 		modelStates:    make(map[string]bool),
 		concurrency:    concurrency,
 		modelChan:      make(chan string, 100),
@@ -459,11 +430,6 @@ func truncateString(s string, maxLen int) string {
 		return strings.Repeat(".", maxLen)
 	}
 	return s[:maxLen-3] + "..."
-}
-
-type resultMsg struct {
-	model  string
-	result *TestResult
 }
 
 func main() {
