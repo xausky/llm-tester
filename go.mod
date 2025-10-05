@@ -1,4 +1,4 @@
-module llm-tester
+module github.com/xausky/llm-tester
 
 go 1.25
 
